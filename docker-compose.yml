@@ -1,0 +1,37 @@
+services:
+  node1:
+    build: .
+    environment:
+      KV_NODE_ID: "node-1"
+      KV_RAFT_ADDR: "node1:7000"
+      KV_GRPC_ADDR: "0.0.0.0:50051"
+      KV_DATA_DIR: "/data"
+      KV_BOOTSTRAP: "true"
+    ports:
+      - "50051:50051"
+
+  node2:
+    build: .
+    environment:
+      KV_NODE_ID: "node-2"
+      KV_RAFT_ADDR: "node2:7000"
+      KV_GRPC_ADDR: "0.0.0.0:50051"
+      KV_DATA_DIR: "/data"
+      KV_JOIN_ADDR: "node1:50051"
+    ports:
+      - "50052:50051"
+    depends_on:
+      - node1
+
+  node3:
+    build: .
+    environment:
+      KV_NODE_ID: "node-3"
+      KV_RAFT_ADDR: "node3:7000"
+      KV_GRPC_ADDR: "0.0.0.0:50051"
+      KV_DATA_DIR: "/data"
+      KV_JOIN_ADDR: "node1:50051"
+    ports:
+      - "50053:50051"
+    depends_on:
+      - node1
