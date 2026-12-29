@@ -67,11 +67,24 @@ func NewNode(cfg NodeConfig) (*Node, error) {
 		Level: hclog.LevelFromString(cfg.LogLevel),
 	})
 
-	addr, err := net.ResolveTCPAddr("tcp", cfg.RaftAddr)
+	bindAddr := cfg.RaftAddr
+	addr, err := net.ResolveTCPAddr("tcp", bindAddr)
 	if err != nil {
 		return nil, fmt.Errorf("resolve raft addr: %w", err)
 	}
-	transport, err := raft.NewTCPTransport(cfg.RaftAddr, addr, 3, 10*time.Second, os.Stderr)
+	if addr.Port == 0 {
+		lis, err := net.Listen("tcp", bindAddr)
+		if err != nil {
+			return nil, fmt.Errorf("allocate ephemeral raft port: %w", err)
+		}
+		bindAddr = lis.Addr().String()
+		_ = lis.Close()
+		addr, err = net.ResolveTCPAddr("tcp", bindAddr)
+		if err != nil {
+			return nil, fmt.Errorf("resolve allocated raft addr: %w", err)
+		}
+	}
+	transport, err := raft.NewTCPTransport(bindAddr, addr, 3, 10*time.Second, os.Stderr)
 	if err != nil {
 		return nil, fmt.Errorf("create raft tcp transport: %w", err)
 	}
